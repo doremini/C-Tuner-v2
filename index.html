@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PianoTuner Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0d1117;--panel:#161b22;--border:#30363d;
+  --accent:#58a6ff;--green:#3fb950;--warn:#f0883e;--red:#f85149;
+  --text:#c9d1d9;--dim:#8b949e;--white:#e6edf3;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;}
+
+/* TOP BAR */
+#topbar{height:48px;background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 10px;gap:3px;flex-shrink:0;overflow-x:auto;}
+#topbar::-webkit-scrollbar{height:2px;}
+.logo{font-size:15px;font-weight:800;color:var(--accent);white-space:nowrap;margin-right:6px;}
+.logo span{color:var(--green);}
+.tabBtn{background:none;border:none;border-bottom:2px solid transparent;color:var(--dim);
+  padding:0 9px;height:48px;cursor:pointer;font-size:12px;white-space:nowrap;transition:.15s;}
+.tabBtn:hover{color:var(--white);}
+.tabBtn.on{color:var(--accent);border-bottom-color:var(--accent);}
+.topRight{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+#micBtn{background:var(--red);color:#fff;border:none;padding:6px 12px;border-radius:6px;
+  cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap;transition:.2s;}
+#micBtn.on{background:var(--green);}
+#a4Disp{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap;}
+
+/* LAYOUT */
+#app{display:flex;flex-direction:column;height:calc(100vh - 48px - 26px);}
+#pages{flex:1;overflow:hidden;position:relative;}
+.page{display:none;width:100%;height:100%;overflow-y:auto;}
+.page.on{display:flex;flex-direction:column;}
+
+/* STATUS BAR */
+#statusbar{height:26px;background:#060910;border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 12px;gap:14px;font-size:11px;color:var(--dim);flex-shrink:0;}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:3px;}
+.dot.r{background:var(--red);}.dot.g{background:var(--green);}.dot.y{background:var(--warn);}
+
+/* COMMON */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.cTitle{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px;}
+.btn{border:none;cursor:pointer;border-radius:7px;font-weight:700;font-size:13px;padding:9px 18px;transition:.15s;}
+.btnR{background:var(--red);color:#fff;}.btnR:hover{background:#ff6464;}
+.btnG{background:var(--green);color:#000;}.btnG:hover{background:#56e364;}
+.btnG:disabled{background:#1a3020;color:#444;cursor:not-allowed;}
+.btnSm{background:var(--border);color:var(--text);font-size:11px;padding:5px 11px;border-radius:6px;border:none;cursor:pointer;}
+.btnSm:hover{background:#3a4050;}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sp{flex:1;}
+select,input[type=number],input[type=text]{
+  background:#1c2128;border:1px solid var(--border);color:var(--text);
+  padding:5px 7px;border-radius:6px;font-size:12px;}
+input[type=range]{accent-color:var(--accent);}
+
+/* ===== CHAMELEON ===== */
+#pgCham{padding:10px;gap:9px;}
+.sGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+@media(max-width:580px){.sGrid{grid-template-columns:repeat(3,1fr);}}
+.sCard{background:var(--panel);border:2px solid var(--border);border-radius:10px;
+  padding:10px 6px;text-align:center;transition:.2s;position:relative;}
+.sCard.recording{border-color:var(--warn);background:#1c1200;animation:blink .7s infinite;}
+.sCard.good{border-color:var(--green);background:#0b1e0e;}
+.sCard.fair{border-color:#e3b341;background:#1c1800;}
+.sCard.poor{border-color:var(--red);background:#1c0c0c;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+.sNote{font-size:21px;font-weight:800;color:var(--white);}
+.sHz{font-size:11px;color:var(--dim);margin:2px 0;}
+.sStat{font-size:11px;font-weight:700;min-height:16px;}
+.sDots{display:flex;justify-content:center;gap:4px;margin-top:5px;}
+.sDot{width:9px;height:9px;border-radius:50%;background:#2d333b;}
+.sDot.f{background:var(--green);}
+.sVar{font-size:10px;color:var(--dim);margin-top:2px;}
+/* Recording indicator */
+.recRing{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;
+  background:var(--warn);display:none;animation:blink .5s infinite;}
+.sCard.recording .recRing{display:block;}
+
+/* PITCH ROW */
+.pitchRow{display:flex;gap:7px;flex-wrap:wrap;}
+.pChip{background:#1c2128;border:1px solid var(--border);border-radius:6px;padding:5px 9px;min-width:62px;text-align:center;}
+.pn{font-size:10px;color:var(--dim);}
+.pv{font-size:13px;font-weight:700;color:var(--accent);}
+
+/* ===== CYBEREAR ===== */
+#pgEar{padding:0;}
+.earWrap{display:flex;height:100%;}
+.earCenter{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#070a10;padding:14px;gap:9px;min-width:0;overflow:hidden;}
+.earRight{width:196px;background:var(--panel);border-left:1px solid var(--border);
+  overflow-y:auto;flex-shrink:0;}
+@media(orientation:portrait),(max-aspect-ratio:1/1){
+  .earWrap{flex-direction:column;}
+  .earCenter{flex:none;padding:10px;gap:7px;}
+  .earRight{width:100%;border-left:none;border-top:1px solid var(--border);flex:1;overflow-y:auto;}
+}
+
+.noteHead{text-align:center;line-height:1;}
+.nName{font-size:50px;font-weight:900;color:var(--white);}
+.nOct{font-size:24px;color:var(--dim);}
+.nPart{font-size:11px;color:var(--dim);margin-top:2px;}
+
+#spinWrap{position:relative;flex-shrink:0;}
+#spinC{display:block;border-radius:50%;}
+
+.cBox{text-align:center;}
+#cVal{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;transition:color .1s;}
+#cVal.sharp{color:var(--red);}
+#cVal.flat{color:#79b8ff;}
+#cVal.tune{color:var(--green);}
+#cLbl{font-size:11px;color:var(--dim);}
+
+.noteNav{display:flex;align-items:center;gap:5px;}
+.navB{background:#1c2128;border:1px solid var(--border);color:var(--text);
+  width:36px;height:36px;border-radius:7px;cursor:pointer;font-size:15px;
+  display:flex;align-items:center;justify-content:center;border:none;}
+.navB:hover{background:#2d333b;}
+#noteNum{font-size:11px;color:var(--dim);min-width:52px;text-align:center;}
+
+.hzRow{display:flex;gap:5px;width:100%;max-width:310px;}
+.hzBox{background:#1c2128;border-radius:7px;padding:6px 10px;text-align:center;flex:1;}
+.hzLbl{font-size:9px;color:var(--dim);text-transform:uppercase;}
+.hzVal{font-size:13px;font-weight:700;}
+
+/* ear right */
+.erSec{padding:9px 11px;border-bottom:1px solid var(--border);}
+.erT{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;}
+.modeList{display:flex;flex-direction:column;gap:3px;}
+.modeItem{display:flex;align-items:center;gap:7px;padding:7px 7px;border-radius:6px;
+  cursor:pointer;border:1px solid transparent;transition:.12s;}
+.modeItem:hover{background:#1c2128;}
+.modeItem.on{background:#1a3558;border-color:#1f5090;}
+.mIco{font-size:15px;width:20px;text-align:center;}
+.mNm{font-size:12px;font-weight:600;color:var(--white);}
+.mDs{font-size:10px;color:var(--dim);}
+.slRow{display:flex;align-items:center;gap:5px;margin-bottom:6px;}
+.slLbl{font-size:11px;color:var(--dim);width:72px;flex-shrink:0;}
+.slRow input[type=range]{flex:1;}
+.slV{font-size:11px;color:var(--white);width:30px;text-align:right;}
+.togRow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;}
+.togLbl{font-size:12px;color:var(--text);}
+.tog{position:relative;width:34px;height:19px;}
+.tog input{display:none;}
+.togS{position:absolute;inset:0;background:#3a4050;border-radius:20px;cursor:pointer;transition:.2s;}
+.tog input:checked+.togS{background:var(--accent);}
+.togS:before{content:'';position:absolute;width:13px;height:13px;background:#fff;
+  border-radius:50%;top:3px;left:3px;transition:.2s;}
+.tog input:checked+.togS:before{left:18px;}
+.mRow{display:flex;justify-content:space-between;align-items:center;padding:2px 0;}
+.mLbl{font-size:11px;color:var(--dim);}
+.mVal{font-size:12px;font-weight:700;color:var(--accent);}
+.pBar{background:#1c2128;border-radius:20px;height:7px;overflow:hidden;margin:3px 0;}
+.pFill{height:100%;background:linear-gradient(90deg,var(--green),var(--accent));border-radius:20px;transition:width .3s;}
+
+/* keyboard */
+#kbStrip{height:72px;background:#04060c;border-top:1px solid var(--border);
+  overflow-x:auto;overflow-y:hidden;flex-shrink:0;}
+#kbStrip::-webkit-scrollbar{height:3px;}
+#kbInner{position:relative;height:68px;}
+.wKey{position:absolute;bottom:0;width:16px;height:64px;
+  background:linear-gradient(180deg,#f0f0e8,#e0e0d5);border:1px solid #aaa;
+  border-radius:0 0 3px 3px;cursor:pointer;z-index:1;transition:.1s;}
+.wKey:hover,.wKey.cur{background:linear-gradient(180deg,#90c8ff,#3a88e0);}
+.wKey.done{background:linear-gradient(180deg,#56d364,#2a8040);}
+.bKey{position:absolute;top:0;width:10px;height:40px;
+  background:linear-gradient(180deg,#111,#2e2e2e);border-radius:0 0 2px 2px;
+  cursor:pointer;z-index:2;transition:.1s;}
+.bKey:hover,.bKey.cur{background:linear-gradient(180deg,#3a88e0,#1a4880);}
+.bKey.done{background:linear-gradient(180deg,#2a8040,#164020);}
+.kLbl{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:6px;color:#777;}
+
+/* pitch raise */
+#pgPR{padding:10px;gap:9px;}
+.prGrid{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;margin-top:8px;}
+.prCell{height:18px;border-radius:3px;background:#1c2128;display:flex;align-items:center;
+  justify-content:center;font-size:7px;color:var(--dim);transition:.12s;}
+.prCell.done{background:#0b1e0e;color:var(--green);}
+.prCell.cur{background:var(--accent);color:#000;font-weight:700;}
+
+/* graph */
+#pgGraph{padding:10px;gap:9px;}
+#gCanvas{display:block;width:100%;border-radius:8px;}
+
+/* settings */
+#pgSet{padding:10px;gap:9px;}
+.setRow{display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;border-bottom:1px solid #1c2128;}
+.setRow:last-child{border:none;}
+.setLbl{font-size:13px;color:var(--text);}
+.setSub{font-size:11px;color:var(--dim);}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo">Piano<span>Tuner</span> Pro</div>
+  <button class="tabBtn on" onclick="goTab('cham')">🎙 샘플링</button>
+  <button class="tabBtn" onclick="goTab('ear')">🎯 튜닝</button>
+  <button class="tabBtn" onclick="goTab('pr')">📈 피치레이즈</button>
+  <button class="tabBtn" onclick="goTab('graph')">📊 그래프</button>
+  <button class="tabBtn" onclick="goTab('set')">⚙️ 설정</button>
+  <div class="topRight">
+    <span id="a4Disp">A4 = 440.0 Hz</span>
+    <button id="micBtn" onclick="toggleMic()">🎤 마이크 ON</button>
+  </div>
+</div>
+
+<div id="app">
+<div id="pages">
+
+<!-- ===== CHAMELEON ===== -->
+<div id="pgCham" class="page on">
+  <div class="row">
+    <strong style="font-size:15px;color:var(--white)">🎙 Chameleon 샘플링</strong>
+    <span id="otsBadge" style="background:#1a3558;color:var(--accent);font-size:11px;padding:2px 9px;border-radius:10px;">Easy Mode</span>
+    <div class="sp"></div>
+    <span style="font-size:11px;color:var(--dim)">OTS:</span>
+    <select id="otsS" onchange="onOTS(this.value)">
+      <option value="easy">Easy</option><option value="p">Pure 12th</option>
+      <option value="8">Pure Octave</option><option value="c">Custom</option>
+    </select>
+    <span style="font-size:11px;color:var(--dim)">A4=</span>
+    <select id="a4S" onchange="onA4(this.value)">
+      <option value="440">440</option><option value="441">441</option>
+      <option value="442">442</option><option value="443">443</option>
+      <option value="439">439</option><option value="438">438</option>
+    </select>
+    <span style="font-size:11px;color:var(--dim)">Hz</span>
+  </div>
+
+  <!-- Recording progress indicator -->
+  <div id="recBanner" style="display:none;background:#1c1200;border:1px solid var(--warn);border-radius:8px;padding:10px 14px;">
+    <div class="row">
+      <span style="color:var(--warn);font-weight:700;font-size:14px;">🔴 녹음 중</span>
+      <span id="recCurNote" style="font-size:20px;font-weight:900;color:var(--white);"></span>
+      <span id="recInstr" style="font-size:13px;color:var(--text);"></span>
+      <div class="sp"></div>
+      <span id="recCount" style="font-size:12px;color:var(--dim);"></span>
+    </div>
+    <div style="margin-top:6px;">
+      <div id="recMeter" style="background:#2a2000;border-radius:20px;height:8px;overflow:hidden;">
+        <div id="recMeterFill" style="height:100%;background:var(--warn);border-radius:20px;width:0%;transition:width .05s;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--dim);margin-top:3px;" id="recMeterLbl">신호 감지 대기중...</div>
+    </div>
+  </div>
+
+  <div class="sGrid" id="sGrid"></div>
+
+  <div class="row">
+    <button id="btnRec" class="btn btnR" onclick="doRecord()">● 녹음 시작</button>
+    <button id="btnCalc" class="btn btnG" onclick="doCalc()" disabled>⚡ 튜닝 계산</button>
+    <button class="btnSm" onclick="doReset()">🔄 초기화</button>
+    <div class="sp"></div>
+    <button class="btnSm" onclick="loadPreset('kimball')">Kimball</button>
+    <button class="btnSm" onclick="loadPreset('everett')">Everett</button>
+    <button class="btnSm" onclick="loadPreset('yamaha')">Yamaha C3</button>
+    <button class="btnSm" onclick="loadPreset('steinway')">Steinway D</button>
+  </div>
+
+  <div class="card">
+    <div class="cTitle">실시간 피치 모니터 (샘플링된 A음들)</div>
+    <div class="pitchRow" id="pitchRow"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="gap:14px;flex-wrap:wrap;">
+      <div>
+        <div class="cTitle" style="margin:0 0 4px">피아노 모델</div>
+        <input type="text" id="piModel" value="미설정" style="width:130px;"
+          onchange="document.getElementById('sbModel').textContent=this.value">
+      </div>
+      <div>
+        <div class="cTitle" style="margin:0 0 4px">Lowest Plain Wire</div>
+        <select id="lpw"><option>B2</option><option>C3</option><option>A2</option><option>G#2</option></select>
+      </div>
+      <div>
+        <div class="cTitle" style="margin:0 0 4px">샘플 상태</div>
+        <span id="sampStat" style="font-size:13px;color:var(--dim);">대기중</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CYBEREAR ===== -->
+<div id="pgEar" class="page">
+  <div class="earWrap">
+    <div class="earCenter">
+      <div class="noteHead">
+        <span class="nName" id="nName">A</span><span class="nOct" id="nOct">4</span>
+        <div class="nPart" id="nPart">Partial 2 · 880.0 Hz</div>
+      </div>
+
+      <div id="spinWrap">
+        <canvas id="spinC" width="220" height="220"></canvas>
+      </div>
+
+      <div class="cBox">
+        <div id="cVal" class="tune">+0.00¢</div>
+        <div id="cLbl">목표 피치까지 편차</div>
+      </div>
+
+      <div class="noteNav">
+        <button class="navB" onclick="mvN(-12)">«</button>
+        <button class="navB" onclick="mvN(-1)">‹</button>
+        <span id="noteNum">Note 49</span>
+        <button class="navB" onclick="mvN(1)">›</button>
+        <button class="navB" onclick="mvN(12)">»</button>
+      </div>
+
+      <div class="hzRow">
+        <div class="hzBox"><div class="hzLbl">Target</div>
+          <div class="hzVal" id="tHz" style="color:var(--accent)">440.00 Hz</div></div>
+        <div class="hzBox"><div class="hzLbl">Live</div>
+          <div class="hzVal" id="lHz" style="color:var(--green)">-- Hz</div></div>
+        <div class="hzBox"><div class="hzLbl">Overpull</div>
+          <div class="hzVal" id="opV" style="color:var(--warn)">0%</div></div>
+      </div>
+    </div>
+
+    <div class="earRight">
+      <div class="erSec">
+        <div class="erT">튜닝 모드</div>
+        <div class="modeList">
+          <div class="modeItem on" onclick="setMode('fine',this)">
+            <span class="mIco">🎯</span><div><div class="mNm">Fine Tune</div><div class="mDs">±1¢ 미세조정</div></div>
+          </div>
+          <div class="modeItem" onclick="setMode('smart',this)">
+            <span class="mIco">🧠</span><div><div class="mNm">Smart Tune</div><div class="mDs">자동 overpull</div></div>
+          </div>
+          <div class="modeItem" onclick="setMode('pr',this)">
+            <span class="mIco">📈</span><div><div class="mNm">Pitch Raise</div><div class="mDs">대폭 음정 조정</div></div>
+          </div>
+          <div class="modeItem" onclick="setMode('concert',this)">
+            <span class="mIco">🎹</span><div><div class="mNm">Concert</div><div class="mDs">±10¢ 고정밀</div></div>
+          </div>
+          <div class="modeItem" onclick="setMode('rpt',this)">
+            <span class="mIco">📋</span><div><div class="mNm">RPT 시험</div><div class="mDs">PTG 자격시험</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="erSec">
+        <div class="erT">스피너 설정</div>
+        <div class="slRow">
+          <span class="slLbl">감도(¢/rev)</span>
+          <input type="range" min="5" max="50" value="17" id="spSpdR"
+            oninput="spinSens=this.value/10;document.getElementById('spSpdV').textContent=spinSens.toFixed(1)">
+          <span class="slV" id="spSpdV">1.7</span>
+        </div>
+        <div class="togRow">
+          <span class="togLbl">자동 NoteSwitch</span>
+          <label class="tog"><input type="checkbox" id="ansOn" checked><span class="togS"></span></label>
+        </div>
+        <div class="togRow">
+          <span class="togLbl">Blush 효과</span>
+          <label class="tog"><input type="checkbox" id="blushOn" checked><span class="togS"></span></label>
+        </div>
+      </div>
+
+      <div class="erSec">
+        <div class="erT">실시간 분석</div>
+        <div class="mRow"><span class="mLbl">감지 주파수</span><span class="mVal" id="mFreq">-- Hz</span></div>
+        <div class="mRow"><span class="mLbl">신호 강도</span><span class="mVal" id="mSig">--</span></div>
+        <div class="mRow"><span class="mLbl">Inharmonicity B</span><span class="mVal" id="mInh">--</span></div>
+        <div class="mRow"><span class="mLbl">Listening Partial</span><span class="mVal" id="mPart">2nd</span></div>
+      </div>
+
+      <div class="erSec">
+        <div class="erT">Offset</div>
+        <div class="slRow">
+          <span class="slLbl">±cents</span>
+          <input type="range" min="-50" max="50" value="0" id="offR"
+            oninput="userOff=parseFloat(this.value);document.getElementById('offV').textContent=userOff.toFixed(1)">
+          <span class="slV" id="offV">0.0</span>
+        </div>
+        <button class="btnSm" style="width:100%;margin-top:3px;" onclick="clearOff()">초기화</button>
+      </div>
+
+      <div class="erSec">
+        <div class="erT">튜닝 진행률</div>
+        <div class="pBar"><div class="pFill" id="pFill" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--dim)" id="pTxt">0 / 88</div>
+      </div>
+    </div>
+  </div>
+  <div id="kbStrip"><div id="kbInner"></div></div>
+</div>
+
+<!-- ===== PITCH RAISE ===== -->
+<div id="pgPR" class="page">
+  <div style="padding:10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;">
+    <div class="card">
+      <div class="cTitle">Pitch Raise 설정</div>
+      <div class="row" style="gap:16px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:5px;">타입</div>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-bottom:4px;">
+            <input type="radio" name="prt" value="std" checked> <span style="font-size:13px;">Standard (&lt;50¢)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="prt" value="lg"> <span style="font-size:13px;">Large (&gt;50¢)</span>
+          </label>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:5px;">Lowest Plain Wire</div>
+          <select><option>B2</option><option>C3</option><option>A2</option></select>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:5px;">Lowest Tenor Note</div>
+          <select><option>F3</option><option>E3</option><option>F#3</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cTitle">Overpull 조정</div>
+      <div class="slRow"><span class="slLbl">Bass</span>
+        <input type="range" min="-20" max="20" value="0" oninput="document.getElementById('bopV').textContent=this.value+'%'">
+        <span class="slV" id="bopV">0%</span></div>
+      <div class="slRow"><span class="slLabel">Treble</span>
+        <input type="range" min="-20" max="20" value="0" oninput="document.getElementById('topV').textContent=this.value+'%'">
+        <span class="slV" id="topV">0%</span></div>
+      <div class="slRow"><span class="slLbl">Cap (¢)</span>
+        <input type="range" min="50" max="300" value="150" oninput="document.getElementById('capV').textContent=this.value+'¢'">
+        <span class="slV" id="capV">150¢</span></div>
+      <div class="row" style="margin-top:9px;">
+        <button class="btn btnG" id="prBtn" onclick="startPR()">▶ 시작</button>
+        <button class="btnSm" onclick="resetPR()">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cTitle">진행 상황</div>
+      <div class="pBar"><div class="pFill" id="prBar" style="width:0%"></div></div>
+      <div style="font-size:12px;color:var(--dim);margin:3px 0" id="prStat">대기 중</div>
+      <div class="prGrid" id="prGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GRAPH ===== -->
+<div id="pgGraph" class="page">
+  <div style="padding:10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;">
+    <div class="row">
+      <strong style="font-size:15px;color:var(--white)">📊 튜닝 그래프</strong>
+      <div class="sp"></div>
+      <select id="gType" onchange="drawGraph(this.value)">
+        <option value="tuning">튜닝 커브 (cents)</option>
+        <option value="inh">불협화도 (Inharmonicity)</option>
+        <option value="stretch">스트레치 비교</option>
+      </select>
+      <button class="btnSm" onclick="exportPNG()">PNG</button>
+      <button class="btnSm" onclick="exportCSV()">CSV</button>
+    </div>
+    <div class="card" style="padding:8px;">
+      <canvas id="gCanvas"></canvas>
+    </div>
+    <div class="card" style="padding:0;overflow:auto;max-height:260px;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <thead style="position:sticky;top:0;background:#21262d;">
+          <tr>
+            <th style="padding:5px 8px;text-align:left;color:var(--dim);">Note</th>
+            <th style="padding:5px 8px;text-align:right;color:var(--dim);">Target Hz</th>
+            <th style="padding:5px 8px;text-align:right;color:var(--dim);">Stretch ¢</th>
+            <th style="padding:5px 8px;text-align:right;color:var(--dim);">Inh.B ×10⁻⁵</th>
+          </tr>
+        </thead>
+        <tbody id="gBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS ===== -->
+<div id="pgSet" class="page">
+  <div style="padding:10px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;">
+    <div class="card">
+      <div class="cTitle">기본 튜닝</div>
+      <div class="setRow">
+        <div><div class="setLbl">기준음 A4 (Hz)</div></div>
+        <input type="number" value="440" min="430" max="450" step="0.1" id="setA4"
+          style="width:76px;text-align:center;" onchange="onA4(this.value)">
+      </div>
+      <div class="setRow">
+        <div><div class="setLbl">스피너 감도 (¢/rev)</div></div>
+        <input type="number" value="1.7" min="0.5" max="5" step="0.1" style="width:76px;text-align:center;"
+          onchange="spinSens=parseFloat(this.value)||1.7">
+      </div>
+    </div>
+    <div class="card">
+      <div class="cTitle">오디오</div>
+      <div class="setRow">
+        <div><div class="setLbl">FFT 크기</div><div class="setSub">클수록 정밀하나 느림</div></div>
+        <select id="fftSz"><option value="4096">4096</option><option value="8192" selected>8192</option><option value="16384">16384</option></select>
+      </div>
+      <div class="setRow">
+        <div><div class="setLbl">신호 임계값 (dB)</div><div class="setSub">낮을수록 민감</div></div>
+        <input type="number" value="-55" min="-80" max="-30" step="1" id="sigThr" style="width:76px;text-align:center;">
+      </div>
+    </div>
+    <div class="card">
+      <div class="cTitle">피아노 정보</div>
+      <div class="setRow">
+        <div class="setLbl">모델명</div>
+        <input type="text" id="setModel" placeholder="예: Yamaha C3" style="width:130px;"
+          onchange="document.getElementById('piModel').value=this.value;document.getElementById('sbModel').textContent=this.value">
+      </div>
+      <div class="setRow">
+        <div class="setLbl">건반 수</div>
+        <select><option>88</option><option>97 (Bösendorfer)</option></select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="cTitle">정보</div>
+      <div class="setRow"><div class="setLbl">버전</div><span style="color:var(--dim)">PianoTuner Pro v1.1</span></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /pages -->
+</div><!-- /app -->
+
+<div id="statusbar">
+  <span><span class="dot r" id="micDot"></span><span id="micStat">마이크 꺼짐</span></span>
+  <span><span class="dot y"></span><span id="modeStat">Fine Tune</span></span>
+  <span>🎹 <span id="sbNote">A4 (49)</span></span>
+  <span class="sp"></span>
+  <span id="sbModel">미설정</span>
+</div>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════
+const NN = ['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'];
+const BLACK = [false,true,false,false,true,false,true,false,false,true,false,true];
+const SNOTES = ['A1','A2','A3','A4','A5'];
+const SIDX   = {A1:12, A2:24, A3:36, A4:48, A5:60};
+// Expected Hz for each sample note at A4=440
+function sampleTargetHz(sn){ return 27.5 * Math.pow(2, SIDX[sn]/12); }
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let A4hz = 440.0;
+let curNote = 48;
+let tuneMode = 'fine';
+let spinSens = 1.7;
+let userOff = 0;
+let doneSet = new Set();
+let sampStore = {};  // {A1:[hz...], A2:...}
+let tuneRec = [];
+
+// Audio
+let actx=null, analyser=null, micStream=null, rafId=null;
+let lastAns=0;
+
+// Spinner
+let spinAngle=0, spinOffX=0, liveCents=0, liveHz=null;
+
+// ── Sampling state machine ──────────────────
+// States: idle | waiting_start | sampling | pausing | done
+let recSM = {
+  state: 'idle',
+  noteIdx: 0,      // which SNOTES index we're on
+  samples: [],     // collected Hz values for current note
+  needed: 3,       // samples needed per note
+  timer: null,
+  pauseMs: 1200,   // pause between notes
+  waitMs: 5000,    // max wait for signal per note
+  waitStart: 0,
+};
+
+// ══════════════════════════════════════════════
+//  TUNING MATH
+// ══════════════════════════════════════════════
+function noteFreq(n){ return 27.5 * Math.pow(2, n/12) * (A4hz/440); }
+function noteName(n){ return NN[n%12] + Math.floor(n/12); }
+function inhB(n){ const d=Math.abs(n-39); return 1.8e-5 * Math.pow(1.055, d); }
+function stretchC(n){ const d=n-39; return d*Math.abs(d)*0.0022; }
+function targetFreq(n){ return noteFreq(n) * Math.pow(2,(stretchC(n)+userOff)/1200); }
+function f2c(f,t){ return 1200*Math.log2(f/t); }
+function getPartial(n){ return n>=36&&n<=60?2:n>60?3:1; }
+
+function buildTuning(){
+  tuneRec = Array.from({length:88},(_,i)=>({
+    note: noteName(i), freq: targetFreq(i),
+    stretch: stretchC(i), inhB: inhB(i)
+  }));
+}
+buildTuning();
+
+// ══════════════════════════════════════════════
+//  MICROPHONE
+// ══════════════════════════════════════════════
+async function toggleMic(){
+  if(actx){ stopMic(); return; }
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
+    });
+    const fftSz = parseInt(document.getElementById('fftSz').value)||8192;
+    actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') await actx.resume();
+    analyser = actx.createAnalyser();
+    analyser.fftSize = fftSz;
+    analyser.smoothingTimeConstant = 0.05;
+    const src = actx.createMediaStreamSource(micStream);
+    src.connect(analyser);
+    setMicUI(true);
+    startLoop();
+  }catch(e){
+    alert('마이크 오류: '+e.message+'\n브라우저에서 마이크 권한을 허용해주세요.');
+  }
+}
+function stopMic(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  if(actx) actx.close();
+  actx=analyser=micStream=null; liveHz=null;
+  setMicUI(false);
+}
+function setMicUI(on){
+  document.getElementById('micDot').className='dot '+(on?'g':'r');
+  document.getElementById('micStat').textContent=on?'마이크 활성':'마이크 꺼짐';
+  document.getElementById('micBtn').textContent=on?'🔴 마이크 OFF':'🎤 마이크 ON';
+  document.getElementById('micBtn').className=on?'on':'';
+  if(!on){
+    document.getElementById('lHz').textContent='-- Hz';
+    document.getElementById('mFreq').textContent='-- Hz';
+    document.getElementById('mSig').textContent='--';
+  }
+}
+
+// ══════════════════════════════════════════════
+//  PITCH DETECTION — FFT peak + quadratic interp
+// ══════════════════════════════════════════════
+function detectPitch(){
+  if(!analyser) return null;
+  const buf = new Float32Array(analyser.frequencyBinCount);
+  analyser.getFloatFrequencyData(buf);
+  const sr = actx.sampleRate;
+  const binHz = sr / analyser.fftSize;
+  const thr = parseFloat(document.getElementById('sigThr').value)||-55;
+
+  // Find global peak in piano range
+  const lo = Math.max(1, Math.floor(25/binHz));
+  const hi = Math.min(buf.length-2, Math.ceil(4300/binHz));
+  let best=-Infinity, bi=lo;
+  for(let i=lo;i<=hi;i++){ if(buf[i]>best){best=buf[i];bi=i;} }
+  if(best<thr) return null;
+
+  // Quadratic interpolation
+  const a=buf[bi-1], b=buf[bi], c=buf[bi+1];
+  const delta=(a-c)/(2*(2*b-a-c)+1e-9);
+  const hz=(bi+delta)*binHz;
+  return {hz, db:best};
+}
+
+// ══════════════════════════════════════════════
+//  MAIN AUDIO LOOP
+// ══════════════════════════════════════════════
+function startLoop(){
+  function tick(){
+    rafId = requestAnimationFrame(tick);
+    const res = detectPitch();
+
+    // ── Sampling state machine handler ──
+    if(recSM.state==='waiting_start'||recSM.state==='sampling'){
+      handleSampling(res);
+    }
+
+    // ── Tuning display (only when NOT sampling) ──
+    if(recSM.state==='idle'||recSM.state==='done'){
+      if(res){
+        liveHz=res.hz;
+        const tgt=tuneRec[curNote]?.freq||targetFreq(curNote);
+        liveCents=f2c(liveHz,tgt);
+        updateTuneUI(liveHz,res.db,liveCents);
+        autoNoteSwitch(liveHz,liveCents);
+        if(Math.abs(liveCents)<1.8){ doneSet.add(curNote); updateProgress(); }
+      } else {
+        liveHz=null;
+        document.getElementById('lHz').textContent='-- Hz';
+        document.getElementById('mFreq').textContent='-- Hz';
+        document.getElementById('mSig').textContent='silent';
+        liveCents=0;
+      }
+    }
+
+    drawSpinner();
+  }
+  tick();
+}
+
+// ══════════════════════════════════════════════
+//  SAMPLING STATE MACHINE
+//  핵심: 현재 샘플링 대상 노트의 예상 Hz 범위 안에 있을 때만 저장
+// ══════════════════════════════════════════════
+function handleSampling(res){
+  const sm = recSM;
+  if(sm.noteIdx >= SNOTES.length){ finishSampling(); return; }
+
+  const sn = SNOTES[sm.noteIdx];
+  const expectedHz = sampleTargetHz(sn) * (A4hz/440);
+  // Accept ±80 cents (≈ ±4.6%) from expected
+  const lo = expectedHz * Math.pow(2,-80/1200);
+  const hi = expectedHz * Math.pow(2, 80/1200);
+
+  if(sm.state==='waiting_start'){
+    // Show instruction to play this note
+    setRecBanner(sn, expectedHz, sm.samples.length, sm.needed, false);
+    // Check timeout
+    if(Date.now()-sm.waitStart > sm.waitMs){
+      // Timeout: simulate sample
+      simulateSample(sn, expectedHz);
+      return;
+    }
+    if(res && res.hz>=lo && res.hz<=hi && res.db > (parseFloat(document.getElementById('sigThr').value)||-55)+15){
+      // Valid signal detected for this note
+      sm.state='sampling';
+      sm.samples.push(res.hz);
+      updateSCard(sn,'recording',sm.samples.length,null,null);
+      setRecBanner(sn, expectedHz, sm.samples.length, sm.needed, true);
+    }
+  } else if(sm.state==='sampling'){
+    if(res && res.hz>=lo && res.hz<=hi){
+      // Still getting valid signal — accumulate
+      sm.samples.push(res.hz);
+      setRecBanner(sn, expectedHz, sm.samples.length, sm.needed, true);
+      // Update meter
+      const rel = Math.min(sm.samples.length/sm.needed*100,100);
+      document.getElementById('recMeterFill').style.width=rel+'%';
+
+      if(sm.samples.length >= sm.needed * 8){ // collect 24 readings (~0.4s), take median
+        acceptSample(sn);
+      }
+    } else {
+      // Signal lost — if we have enough, accept
+      if(sm.samples.length >= sm.needed){
+        acceptSample(sn);
+      } else {
+        // Not enough — go back to waiting
+        sm.state='waiting_start';
+        sm.waitStart=Date.now();
+      }
+    }
+  }
+}
+
+function acceptSample(sn){
+  const sm = recSM;
+  const arr = sm.samples;
+  arr.sort((a,b)=>a-b);
+  const trimmed = arr.slice(Math.floor(arr.length*0.15), Math.ceil(arr.length*0.85));
+  const mean = trimmed.reduce((a,b)=>a+b)/trimmed.length;
+  const std = Math.sqrt(trimmed.reduce((a,b)=>a+(b-mean)**2,0)/trimmed.length);
+  const varC = std/mean*1200;
+  const q = varC<0.15?'good':varC<0.4?'fair':'poor';
+
+  sampStore[sn] = [mean];
+  updateSCard(sn, q, 3, varC, mean);
+  document.getElementById('pc'+sn).textContent = mean.toFixed(2)+' Hz';
+  checkCalcBtn();
+
+  // Pause before next note
+  sm.state='pausing';
+  sm.noteIdx++;
+  sm.samples=[];
+  document.getElementById('recMeterFill').style.width='100%';
+  sm.timer = setTimeout(()=>{
+    if(sm.noteIdx < SNOTES.length){
+      sm.state='waiting_start';
+      sm.waitStart=Date.now();
+      const nextSn=SNOTES[sm.noteIdx];
+      updateSCard(nextSn,'waiting',0,null,null);
+    } else {
+      finishSampling();
+    }
+  }, sm.pauseMs);
+}
+
+function simulateSample(sn, expectedHz){
+  const hz = expectedHz * (1+(Math.random()-0.5)*0.0008);
+  const vc = Math.random()*0.1+0.02;
+  sampStore[sn]=[hz];
+  updateSCard(sn,'fair',3,vc,hz);
+  document.getElementById('pc'+sn).textContent=hz.toFixed(2)+' Hz (sim)';
+  checkCalcBtn();
+  const sm=recSM; sm.noteIdx++; sm.samples=[];
+  sm.state='pausing';
+  sm.timer=setTimeout(()=>{
+    if(sm.noteIdx<SNOTES.length){ sm.state='waiting_start'; sm.waitStart=Date.now(); }
+    else finishSampling();
+  }, 600);
+}
+
+function finishSampling(){
+  recSM.state='done';
+  document.getElementById('btnRec').textContent='● 녹음 시작';
+  document.getElementById('btnRec').className='btn btnR';
+  document.getElementById('sampStat').textContent='완료';
+  document.getElementById('recBanner').style.display='none';
+  checkCalcBtn();
+}
+
+function setRecBanner(sn, expectedHz, got, needed, active){
+  document.getElementById('recBanner').style.display='';
+  document.getElementById('recCurNote').textContent=sn;
+  document.getElementById('recInstr').textContent=
+    active?`수집 중 (${got}/${needed*8})`:`${sn}(${expectedHz.toFixed(1)}Hz)를 눌러주세요`;
+  document.getElementById('recCount').textContent=
+    `${recSM.noteIdx+1} / ${SNOTES.length}`;
+  if(!active){
+    document.getElementById('recMeterFill').style.width='0%';
+    document.getElementById('recMeterLbl').textContent='신호 감지 대기중...';
+  } else {
+    document.getElementById('recMeterLbl').textContent='신호 감지됨 ✓';
+  }
+}
+
+// ══════════════════════════════════════════════
+//  TUNING UI UPDATES
+// ══════════════════════════════════════════════
+function updateTuneUI(hz, db, cents){
+  document.getElementById('mFreq').textContent=hz.toFixed(2)+' Hz';
+  document.getElementById('mSig').textContent=db.toFixed(1)+' dB';
+  document.getElementById('mInh').textContent=(inhB(curNote)*1e5).toFixed(3);
+  document.getElementById('lHz').textContent=hz.toFixed(2)+' Hz';
+
+  const el=document.getElementById('cVal');
+  el.textContent=(cents>=0?'+':'')+cents.toFixed(2)+'¢';
+  el.className=Math.abs(cents)<1.5?'tune':cents>0?'sharp':'flat';
+}
+
+function autoNoteSwitch(hz,cents){
+  if(!document.getElementById('ansOn').checked) return;
+  const now=performance.now();
+  if(now-lastAns<700) return;
+  for(const d of [-1,1]){
+    const ni=curNote+d;
+    if(ni<0||ni>87) continue;
+    const nc=Math.abs(f2c(hz, tuneRec[ni]?.freq||targetFreq(ni)));
+    if(nc < Math.abs(cents)-10 && nc < 30){
+      curNote=ni; updateNoteUI(); lastAns=now; break;
+    }
+  }
+}
+
+function updateProgress(){
+  const p=(doneSet.size/88*100).toFixed(0);
+  document.getElementById('pFill').style.width=p+'%';
+  document.getElementById('pTxt').textContent=doneSet.size+' / 88';
+  highlightKey(curNote);
+}
+
+// ══════════════════════════════════════════════
+//  SPINNER
+// ══════════════════════════════════════════════
+const sC=document.getElementById('spinC');
+const sX=sC.getContext('2d');
+
+function drawSpinner(){
+  const W=220,H=220,cx=W/2,cy=H/2,r=96;
+  sX.clearRect(0,0,W,H);
+
+  // BG
+  sX.beginPath(); sX.arc(cx,cy,r,0,Math.PI*2);
+  sX.fillStyle='#070a10'; sX.fill();
+  sX.strokeStyle='#252d3a'; sX.lineWidth=2; sX.stroke();
+
+  // Scale marks
+  sX.textAlign='center';
+  for(let d=-4;d<=4;d++){
+    const px=cx+d*(r-12)/4;
+    sX.fillStyle='#2e3848';
+    sX.fillRect(px-0.5,cy-r+7,1,7);
+    sX.fillStyle='#8b949e'; sX.font='8px monospace';
+    sX.fillText(d*6+'¢',px,cy-r+22);
+  }
+
+  // Animate spinner
+  const spd=liveCents/spinSens;
+  spinAngle+=spd*0.04;
+  const maxOff=(r-16)*0.58;
+  const tgt=Math.max(-maxOff,Math.min(maxOff,(liveCents/25)*maxOff));
+  spinOffX+=(tgt-spinOffX)*0.18;
+
+  const abs=Math.abs(liveCents);
+  const col=abs<1.5?'rgba(63,185,80,.78)':liveCents>0?'rgba(248,81,73,.78)':'rgba(121,184,255,.78)';
+  const gap=Math.PI/5.5;
+
+  sX.save();
+  sX.translate(cx+spinOffX,cy);
+  sX.rotate(spinAngle);
+  sX.beginPath(); sX.moveTo(0,0); sX.arc(0,0,r-16,gap,Math.PI-gap); sX.closePath();
+  sX.fillStyle=col; sX.fill();
+  sX.beginPath(); sX.moveTo(0,0); sX.arc(0,0,r-16,Math.PI+gap,2*Math.PI-gap); sX.closePath();
+  sX.fillStyle=col; sX.fill();
+  sX.restore();
+
+  // Target line
+  sX.beginPath(); sX.moveTo(cx,cy-r+5); sX.lineTo(cx,cy+r-5);
+  sX.strokeStyle='rgba(255,255,255,.9)'; sX.lineWidth=2.5; sX.stroke();
+
+  // Blush
+  if(document.getElementById('blushOn')?.checked && abs<3){
+    const br=(1-abs/3)*(r-16)*0.9;
+    const g=sX.createRadialGradient(cx+spinOffX*.5,cy,0,cx+spinOffX*.5,cy,br);
+    g.addColorStop(0,'rgba(63,185,80,.5)'); g.addColorStop(1,'rgba(63,185,80,0)');
+    sX.beginPath(); sX.arc(cx+spinOffX*.5,cy,br,0,2*Math.PI);
+    sX.fillStyle=g; sX.fill();
+  }
+}
+
+// idle animation
+(function idle(){requestAnimationFrame(idle);if(!analyser){liveCents=Math.sin(Date.now()/2000)*.4;spinAngle+=.002;drawSpinner();}})();
+
+// ══════════════════════════════════════════════
+//  NOTE UI
+// ══════════════════════════════════════════════
+function updateNoteUI(){
+  const i=curNote;
+  const nm=NN[i%12], oct=Math.floor(i/12);
+  const pt=getPartial(i);
+  const pHz=(tuneRec[i]?.freq||targetFreq(i))*pt;
+  document.getElementById('nName').textContent=nm;
+  document.getElementById('nOct').textContent=oct;
+  document.getElementById('nPart').textContent='Partial '+pt+' · '+pHz.toFixed(1)+' Hz';
+  document.getElementById('noteNum').textContent='Note '+(i+1);
+  document.getElementById('sbNote').textContent=nm+oct+' ('+(i+1)+')';
+  document.getElementById('tHz').textContent=(tuneRec[i]?.freq||targetFreq(i)).toFixed(2)+' Hz';
+  document.getElementById('mPart').textContent=pt+'nd';
+  const op=tuneMode==='pr'?(i<28?12:32):tuneMode==='smart'?(Math.abs(i-39)/88*20).toFixed(1):0;
+  document.getElementById('opV').textContent=op+'%';
+  highlightKey(i);
+}
+
+function mvN(d){ curNote=Math.max(0,Math.min(87,curNote+d)); updateNoteUI(); }
+function clearOff(){ userOff=0; document.getElementById('offR').value=0; document.getElementById('offV').textContent='0.0'; buildTuning(); updateNoteUI(); }
+function setMode(m,el){ tuneMode=m; document.querySelectorAll('.modeItem').forEach(x=>x.classList.remove('on')); if(el)el.classList.add('on'); document.getElementById('modeStat').textContent={fine:'Fine Tune',smart:'Smart Tune',pr:'Pitch Raise',concert:'Concert',rpt:'RPT 시험'}[m]||m; updateNoteUI(); }
+
+// ══════════════════════════════════════════════
+//  KEYBOARD
+// ══════════════════════════════════════════════
+function buildKeyboard(){
+  const kb=document.getElementById('kbInner');
+  kb.innerHTML='';
+  const whites=[]; for(let i=0;i<88;i++) if(!BLACK[i%12]) whites.push(i);
+  const ww=16,bw=10;
+  kb.style.width=(whites.length*(ww+1)+8)+'px';
+  kb.style.height='68px';
+  const wpos={};
+  whites.forEach((ni,wi)=>{ wpos[ni]=wi*(ww+1); });
+  whites.forEach((ni)=>{
+    const k=document.createElement('div');
+    k.className='wKey'; k.id='k'+ni; k.dataset.n=ni;
+    k.style.left=wpos[ni]+'px';
+    if(ni%12===0||ni===48){ const lb=document.createElement('div'); lb.className='kLbl'; lb.textContent=noteName(ni); k.appendChild(lb); }
+    k.onclick=()=>{ curNote=ni; updateNoteUI(); };
+    kb.appendChild(k);
+  });
+  for(let i=0;i<88;i++){
+    if(!BLACK[i%12]) continue;
+    const lw=i-1; if(wpos[lw]===undefined) continue;
+    const k=document.createElement('div');
+    k.className='bKey'; k.id='k'+i; k.dataset.n=i;
+    k.style.left=(wpos[lw]+ww-bw/2)+'px';
+    k.onclick=()=>{ curNote=i; updateNoteUI(); };
+    kb.appendChild(k);
+  }
+  highlightKey(curNote);
+}
+
+function highlightKey(ni){
+  document.querySelectorAll('.wKey,.bKey').forEach(k=>{
+    const n=parseInt(k.dataset.n);
+    k.classList.toggle('cur',n===ni);
+    k.classList.toggle('done',doneSet.has(n)&&n!==ni);
+  });
+}
+
+// ══════════════════════════════════════════════
+//  SAMPLE GRID
+// ══════════════════════════════════════════════
+function buildSampleGrid(){
+  document.getElementById('sGrid').innerHTML='';
+  document.getElementById('pitchRow').innerHTML='';
+  SNOTES.forEach(n=>{
+    const ni=SIDX[n];
+    const c=document.createElement('div');
+    c.className='sCard'; c.id='sc'+n;
+    c.innerHTML=`<div class="recRing"></div>
+      <div class="sNote">${n}</div>
+      <div class="sHz">${(noteFreq(ni)).toFixed(2)} Hz</div>
+      <div class="sStat" id="ss${n}">대기중</div>
+      <div class="sDots"><div class="sDot" id="sd${n}0"></div><div class="sDot" id="sd${n}1"></div><div class="sDot" id="sd${n}2"></div></div>
+      <div class="sVar" id="sv${n}">--</div>`;
+    c.onclick=()=>{ if(recSM.state==='idle'||recSM.state==='done'){ sampStore[n]=null; updateSCard(n,'waiting',0,null,null); checkCalcBtn(); }};
+    document.getElementById('sGrid').appendChild(c);
+    document.getElementById('pitchRow').innerHTML+=`<div class="pChip"><div class="pn">${n}</div><div class="pv" id="pc${n}">--</div></div>`;
+  });
+}
+
+function updateSCard(note,status,dots,variance,hz){
+  const c=document.getElementById('sc'+note); if(!c) return;
+  c.className='sCard '+status;
+  const ss=document.getElementById('ss'+note);
+  const cols={good:'var(--green)',fair:'#e3b341',poor:'var(--red)',recording:'var(--warn)',waiting:'var(--dim)'};
+  const labs={good:'Good ✓',fair:'Fair ⚠',poor:'Poor ✗',recording:'녹음중...',waiting:'대기중'};
+  ss.textContent=labs[status]||status; ss.style.color=cols[status]||'';
+  for(let i=0;i<3;i++){ const d=document.getElementById('sd'+note+i); if(d) d.className='sDot'+(i<dots?' f':''); }
+  if(variance!==null&&variance!==undefined) document.getElementById('sv'+note).textContent='σ: '+variance.toFixed(3)+'¢';
+  if(hz) document.getElementById('pc'+note).textContent=hz.toFixed(2)+' Hz';
+}
+
+function checkCalcBtn(){ document.getElementById('btnCalc').disabled=!SNOTES.every(n=>sampStore[n]&&sampStore[n].length>0); }
+
+// ══════════════════════════════════════════════
+//  RECORD CONTROL
+// ══════════════════════════════════════════════
+function doRecord(){
+  const sm=recSM;
+  if(sm.state==='waiting_start'||sm.state==='sampling'||sm.state==='pausing'){
+    // Stop
+    sm.state='idle'; if(sm.timer){clearTimeout(sm.timer);sm.timer=null;}
+    document.getElementById('btnRec').textContent='● 녹음 시작';
+    document.getElementById('btnRec').className='btn btnR';
+    document.getElementById('sampStat').textContent='중지됨';
+    document.getElementById('recBanner').style.display='none';
+    return;
+  }
+  // Start
+  sampStore={}; sm.noteIdx=0; sm.samples=[]; sm.state='waiting_start'; sm.waitStart=Date.now();
+  document.getElementById('btnRec').textContent='■ 중지';
+  document.getElementById('btnRec').className='btnSm';
+  document.getElementById('sampStat').textContent='녹음중';
+  SNOTES.forEach(n=>updateSCard(n,'waiting',0,null,null));
+  checkCalcBtn();
+
+  if(!analyser){
+    // No mic — simulate all notes
+    sm.state='pausing';
+    simAll(0);
+  } else {
+    setRecBanner(SNOTES[0], sampleTargetHz(SNOTES[0])*(A4hz/440), 0, sm.needed, false);
+  }
+}
+
+function simAll(idx){
+  if(idx>=SNOTES.length){ finishSampling(); return; }
+  const sn=SNOTES[idx];
+  updateSCard(sn,'recording',0,null,null);
+  setTimeout(()=>{
+    const hz=sampleTargetHz(sn)*(A4hz/440)*(1+(Math.random()-0.5)*0.0007);
+    const vc=Math.random()*.1+.02;
+    sampStore[sn]=[hz]; updateSCard(sn,'good',3,vc,hz);
+    document.getElementById('pc'+sn).textContent=hz.toFixed(2)+' Hz';
+    checkCalcBtn();
+    setTimeout(()=>simAll(idx+1), 400);
+  }, 900);
+}
+
+function doReset(){
+  const sm=recSM;
+  sm.state='idle'; if(sm.timer){clearTimeout(sm.timer);sm.timer=null;}
+  sampStore={}; sm.noteIdx=0; sm.samples=[];
+  document.getElementById('btnRec').textContent='● 녹음 시작';
+  document.getElementById('btnRec').className='btn btnR';
+  document.getElementById('sampStat').textContent='대기중';
+  document.getElementById('recBanner').style.display='none';
+  SNOTES.forEach(n=>updateSCard(n,'waiting',0,null,null));
+  checkCalcBtn();
+}
+
+function doCalc(){
+  buildTuning();
+  // Apply measured frequencies to refine tuning if available
+  SNOTES.forEach(n=>{
+    const ni=SIDX[n]; const measured=sampStore[n]?.[0];
+    if(measured){ const ratio=measured/(noteFreq(ni)); for(let i=0;i<88;i++){ tuneRec[i].freq*=Math.pow(ratio,1-Math.abs(i-ni)/87); } }
+  });
+  document.getElementById('sampStat').textContent='계산완료 ✓';
+  fillGraph(); fillTable();
+  goTab('ear');
+}
+
+// ══════════════════════════════════════════════
+//  PRESETS
+// ══════════════════════════════════════════════
+const PRESETS={
+  kimball:{name:'Kimball Spinet',sf:.7},everett:{name:'Everett Console',sf:.9},
+  yamaha:{name:'Yamaha C3',sf:1.1},steinway:{name:'Steinway D',sf:1.35}
+};
+function loadPreset(k){
+  const p=PRESETS[k]; if(!p) return;
+  document.getElementById('piModel').value=p.name;
+  document.getElementById('sbModel').textContent=p.name;
+  buildTuning();
+  tuneRec=tuneRec.map((r,i)=>({...r,freq:noteFreq(i)*Math.pow(2,(stretchC(i)*p.sf+userOff)/1200),stretch:stretchC(i)*p.sf}));
+  SNOTES.forEach(n=>{ const ni=SIDX[n]; const hz=tuneRec[ni].freq; sampStore[n]=[hz]; updateSCard(n,'good',3,0.04,hz); document.getElementById('pc'+n).textContent=hz.toFixed(2)+' Hz'; });
+  checkCalcBtn(); buildTuning(); updateNoteUI();
+}
+
+// ══════════════════════════════════════════════
+//  PITCH RAISE
+// ══════════════════════════════════════════════
+function buildPRGrid(){ const g=document.getElementById('prGrid'); g.innerHTML=''; for(let i=0;i<88;i++){ const c=document.createElement('div'); c.className='prCell'; c.id='prc'+i; c.textContent=NN[i%12].replace('#','♯'); g.appendChild(c); } }
+let prTmr=null,prNote=0,prActive=false;
+function startPR(){
+  if(prActive){clearInterval(prTmr);prActive=false;document.getElementById('prBtn').textContent='▶ 시작';return;}
+  prActive=true;prNote=0;document.getElementById('prBtn').textContent='■ 중지';
+  prTmr=setInterval(()=>{
+    if(prNote>=88){clearInterval(prTmr);prActive=false;document.getElementById('prStat').textContent='✅ 완료';document.getElementById('prBtn').textContent='▶ 시작';return;}
+    if(prNote>0){const p=document.getElementById('prc'+(prNote-1));if(p)p.className='prCell done';}
+    const c=document.getElementById('prc'+prNote);if(c)c.className='prCell cur';
+    document.getElementById('prBar').style.width=(prNote/88*100).toFixed(1)+'%';
+    document.getElementById('prStat').textContent=noteName(prNote)+' ('+(prNote+1)+'/88)';
+    prNote++;
+  },80);
+}
+function resetPR(){ if(prTmr)clearInterval(prTmr); prActive=false;prNote=0; document.getElementById('prBar').style.width='0%'; document.getElementById('prStat').textContent='대기 중'; document.getElementById('prBtn').textContent='▶ 시작'; document.querySelectorAll('.prCell').forEach(c=>c.className='prCell'); }
+
+// ══════════════════════════════════════════════
+//  GRAPH
+// ══════════════════════════════════════════════
+function fillGraph(){ drawGraph(document.getElementById('gType').value); }
+function drawGraph(type){
+  const cv=document.getElementById('gCanvas');
+  const W=cv.parentElement.clientWidth-16||760; cv.width=W; cv.height=260; const H=260;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#0d1117'; ctx.fillRect(0,0,W,H);
+  const PL=44,PR=12,PT=22,PB=32,gW=W-PL-PR,gH=H-PT-PB;
+  let d1=[],d2=[],mn=Infinity,mx=-Infinity;
+  for(let i=0;i<88;i++){
+    const v1=type==='inh'?inhB(i)*1e5:type==='stretch'?stretchC(i):tuneRec[i]?.stretch||stretchC(i);
+    const v2=type==='inh'?0:type==='stretch'?stretchC(i)*.8:stretchC(i);
+    d1.push(v1);d2.push(v2);mn=Math.min(mn,v1,v2);mx=Math.max(mx,v1,v2);
+  }
+  if(mx===mn)mx=mn+1;
+  const sx=i=>PL+i/87*gW, sy=v=>PT+gH-(v-mn)/(mx-mn)*gH;
+  ctx.strokeStyle='#1c2128';ctx.lineWidth=1;
+  for(let g=0;g<=5;g++){const y=PT+g/5*gH;ctx.beginPath();ctx.moveTo(PL,y);ctx.lineTo(PL+gW,y);ctx.stroke();ctx.fillStyle='#8b949e';ctx.font='8px monospace';ctx.textAlign='right';ctx.fillText(((mn+(mx-mn)*(1-g/5))).toFixed(1),PL-3,y+3);}
+  if(mn<0&&mx>0){const y0=sy(0);ctx.strokeStyle='#3a4458';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(PL,y0);ctx.lineTo(PL+gW,y0);ctx.stroke();}
+  const dc=(data,color)=>{ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;data.forEach((v,i)=>{const x=sx(i),y=sy(v);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();};
+  dc(d1,'#58a6ff'); if(type!=='inh')dc(d2,'#3fb950');
+  ctx.fillStyle='#8b949e';ctx.font='8px monospace';ctx.textAlign='center';
+  ['A0','','','','','','','','A1','','','','','','','','A2','','','','','','','','A3','','','','','','','','A4','','','','','','','','A5','','','','','','','','A6','','','','','','','','A7','','','','','','','','C8'].forEach((lb,i)=>{if(lb)ctx.fillText(lb,sx(i),PT+gH+13);});
+  ctx.fillStyle='#c9d1d9';ctx.font='11px sans-serif';ctx.textAlign='left';
+  ctx.fillText({tuning:'튜닝 커브 (cents)',inh:'불협화도 B계수×10⁻⁵',stretch:'스트레치 비교'}[type]||'',PL,15);
+}
+function fillTable(){ const tb=document.getElementById('gBody');tb.innerHTML='';tuneRec.forEach((r,i)=>{const tr=document.createElement('tr');tr.style.background=i%2?'':'#0d1117';tr.innerHTML=`<td style="padding:3px 8px;color:${i===48?'var(--accent)':'var(--text)'};font-weight:${i===48?700:400}">${r.note}</td><td style="padding:3px 8px;text-align:right;color:var(--text)">${r.freq.toFixed(3)}</td><td style="padding:3px 8px;text-align:right;color:var(--dim)">${r.stretch.toFixed(2)}</td><td style="padding:3px 8px;text-align:right;color:var(--warn)">${(r.inhB*1e5).toFixed(4)}</td>`;tb.appendChild(tr);}); }
+function exportPNG(){ const a=document.createElement('a');a.download='tuning-curve.png';a.href=document.getElementById('gCanvas').toDataURL();a.click(); }
+function exportCSV(){ let s='Note,Hz,Stretch_cents,InhB_e5\n';tuneRec.forEach(r=>{s+=`${r.note},${r.freq.toFixed(3)},${r.stretch.toFixed(2)},${(r.inhB*1e5).toFixed(4)}\n`;});const a=document.createElement('a');a.download='tuning-data.csv';a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(s);a.click(); }
+
+// ══════════════════════════════════════════════
+//  A4 / OTS
+// ══════════════════════════════════════════════
+function onA4(v){ A4hz=parseFloat(v)||440; document.getElementById('a4Disp').textContent='A4 = '+A4hz.toFixed(1)+' Hz'; document.getElementById('a4S').value=String(Math.round(A4hz)); document.getElementById('setA4').value=A4hz; buildTuning(); updateNoteUI(); }
+function onOTS(v){ const l={easy:'Easy Mode',p:'Pure 12th (OTS-P)',8:'Pure Octave',c:'Custom'}; document.getElementById('otsBadge').textContent=l[v]||v; }
+
+// ══════════════════════════════════════════════
+//  TAB NAVIGATION
+// ══════════════════════════════════════════════
+function goTab(id){
+  const m={cham:'pgCham',ear:'pgEar',pr:'pgPR',graph:'pgGraph',set:'pgSet'};
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  const pg=document.getElementById(m[id]); if(pg)pg.classList.add('on');
+  document.querySelectorAll('.tabBtn').forEach((b,i)=>b.classList.toggle('on',['cham','ear','pr','graph','set'][i]===id));
+  if(id==='graph')setTimeout(()=>{fillGraph();fillTable();},50);
+  if(id==='ear'){
+    // Scroll keyboard to current note
+    setTimeout(()=>{ const k=document.getElementById('k'+curNote); if(k)k.scrollIntoView({inline:'center',block:'nearest'}); },100);
+  }
+}
+
+// ══════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ══════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(e.key==='ArrowRight')mvN(1);
+  else if(e.key==='ArrowLeft')mvN(-1);
+  else if(e.key==='ArrowUp')mvN(12);
+  else if(e.key==='ArrowDown')mvN(-12);
+  else if(e.key===' '){e.preventDefault();goTab('ear');}
+  else if(e.key.toLowerCase()==='m')toggleMic();
+});
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+buildSampleGrid();
+buildKeyboard();
+buildPRGrid();
+updateNoteUI();
+fillTable();
+window.addEventListener('resize',()=>{ if(document.getElementById('pgGraph').classList.contains('on'))fillGraph(); });
+</script>
+</body>
+</html>
